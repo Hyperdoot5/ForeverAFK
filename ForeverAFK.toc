@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: Forever AFK
+## Notes: AFK panel with a fully customizable list of reasons, messages and titles.
+## Version: 1.0.0
+## SavedVariables: ForeverAFKDB
+## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
+
+Data.lua
+Core.lua
+UI.lua
+Editor.lua
+Minimap.lua
