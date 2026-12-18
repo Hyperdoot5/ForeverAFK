@@ -47,12 +47,19 @@ function A:Tagged(text)
     return tag .. " " .. text
 end
 
+-- The player's real AFK flag: true / false, or nil if the client can't tell us.
+function A:FlaggedAFK()
+    if type(UnitIsAFK) ~= "function" then return nil end
+    return UnitIsAFK("player") and true or false
+end
+
 function A:SendChat(message, chatType)
     local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
     if type(send) ~= "function" then
         self:Print("Chat isn't available. The timer still works.")
         return false
     end
+    message = self.Utf8Cut(message, self.MAX_CHAT)
     -- Only ever called from the player's own click or slash command.
     local ok = pcall(send, message, chatType)
     if not ok then self:Print("The game blocked that chat message. The timer still works.") end
@@ -69,6 +76,12 @@ function A:Activate(id)
         self:Print("You're already AFK. Click I'm back first.")
         return
     end
+
+    -- An empty AFK message toggles the flag, so if the game already has us AFK
+    -- (auto-AFK, or the native /afk), clear it first; then set ours. The flag
+    -- events from that switch arrive late: ignore "not AFK" for a moment.
+    self.ignoreFlagsUntil = (GetTime and GetTime() or 0) + 3
+    if self:FlaggedAFK() then self:SendChat("", "AFK") end
 
     local session = {
         active = true, reasonId = reason.id, title = reason.title, back = reason.back,
@@ -96,12 +109,14 @@ function A:Return()
     local elapsed = self:FormatTime(self:Elapsed())
     local announce = session.announced and not self.db.silent
     self.db.session = { active = false }
-    self:SendChat("", "AFK")
+    -- Only toggle if we're really still AFK; otherwise it would turn AFK back on.
+    if self:FlaggedAFK() ~= false then self:SendChat("", "AFK") end
 
     local channel = announce and self:GroupChannel()
     local message = self:Tagged(session.back)
     if channel and message then
-        self:SendChat(message .. " Back after " .. elapsed .. "!", channel)
+        local suffix = " Back after " .. elapsed .. "!"
+        self:SendChat(self.Utf8Cut(message, self.MAX_CHAT - #suffix) .. suffix, channel)
     end
     self:RefreshUI()
     self:Print("Welcome back! You were away for " .. elapsed .. ".")
@@ -250,11 +265,38 @@ function A:Initialize()
     self:Print("Ready. /fvafk or /afk opens the panel.")
 end
 
+-- End the session without any chat: the game already cleared the AFK flag.
+function A:EndSessionQuietly(why)
+    if not self:IsAFK() then return end
+    self.db.session = { active = false }
+    self:RefreshUI()
+    self:Print(why)
+end
+
+-- Keep the saved session in step with the real AFK flag.
+function A:CheckFlag(onLogin)
+    if not self:IsAFK() or self:FlaggedAFK() ~= false then return end
+    if onLogin then
+        -- /reload keeps the flag; a relog or another character doesn't.
+        self:EndSessionQuietly("Your AFK timer ended when you logged out.")
+    elseif not self.ignoreFlagsUntil or (GetTime and GetTime() or 0) >= self.ignoreFlagsUntil then
+        self:EndSessionQuietly("You're no longer AFK, so the timer stopped.")
+    end
+end
+
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
-loader:SetScript("OnEvent", function(frame, _, loaded)
-    if loaded == addonName then
+loader:SetScript("OnEvent", function(frame, event, arg)
+    if event == "ADDON_LOADED" then
+        if arg ~= addonName then return end
         frame:UnregisterEvent("ADDON_LOADED")
         A:Initialize()
+        frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+        frame:RegisterEvent("PLAYER_FLAGS_CHANGED")
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        frame:UnregisterEvent("PLAYER_ENTERING_WORLD")
+        A:CheckFlag(true)
+    elseif event == "PLAYER_FLAGS_CHANGED" and arg == "player" then
+        A:CheckFlag(false)
     end
 end)

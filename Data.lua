@@ -55,12 +55,24 @@ local function Trim(text)
     return (tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- A clean copy of one field's value: trimmed string, chat text cut to 255.
+-- Cut text to at most maxBytes without splitting a UTF-8 character.
+function A.Utf8Cut(text, maxBytes)
+    if #text <= maxBytes then return text end
+    local cut = math.max(0, maxBytes)
+    -- Back off while the next byte would be a continuation byte (10xxxxxx).
+    while cut > 0 and text:byte(cut + 1) and text:byte(cut + 1) >= 128 and text:byte(cut + 1) < 192 do
+        cut = cut - 1
+    end
+    return text:sub(1, cut)
+end
+
+-- A clean copy of one field's value: trimmed string; chat text on one line, at most 255 bytes.
 local function CleanField(key, value)
     if type(value) ~= "string" then value = "" end
+    if A.CHAT_FIELDS[key] then value = value:gsub("[\r\n]+", " ") end
     local text = Trim(value)
     if key == "title" and text == "" then text = "Untitled" end
-    if A.CHAT_FIELDS[key] and #text > A.MAX_CHAT then text = text:sub(1, A.MAX_CHAT) end
+    if A.CHAT_FIELDS[key] then text = A.Utf8Cut(text, A.MAX_CHAT) end
     return text
 end
 A.CleanField = CleanField

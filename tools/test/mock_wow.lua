@@ -178,7 +178,18 @@ function M.Reset()
     }
 
     -- Chat
-    C_ChatInfo = { SendChatMessage = function(msg, chatType) M.sent[#M.sent + 1] = { msg, chatType } end }
+    -- The player's real AFK flag. An empty AFK message toggles it; a non-empty one turns it on.
+    -- (The real PLAYER_FLAGS_CHANGED event arrives later; tests fire it themselves.)
+    M.afk = false
+    UnitIsAFK = function(unit) return unit == "player" and M.afk end
+    C_ChatInfo = { SendChatMessage = function(msg, chatType)
+        M.sent[#M.sent + 1] = { msg, chatType }
+        if #msg > 255 then error("chat message over 255 bytes", 2) end
+        if msg:find("[\r\n]") then error("newline in chat message", 2) end
+        if chatType == "AFK" then
+            if msg == "" then M.afk = not M.afk else M.afk = true end
+        end
+    end }
     SendChatMessage = nil
     LE_PARTY_CATEGORY_INSTANCE = 2
     IsInGroup = function(category)
@@ -234,6 +245,7 @@ function M.Boot(dir, before)
     M.LoadAddon(dir)
     M.Fire("ADDON_LOADED", "ForeverAFK")
     M.Fire("PLAYER_LOGIN")
+    M.Fire("PLAYER_ENTERING_WORLD", true, false)
     M.ClearChat()
     M.sent = {}
 end

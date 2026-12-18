@@ -66,7 +66,8 @@ local function CreateDialog(name, heading, fields, onSave)
         label:SetText(field.label)
         y = y - 16
 
-        local height = field.multi and 62 or 24
+        -- Tall enough for a full 255-character message (~5 lines of chat font).
+        local height = field.multi and 84 or 24
         local holder = CreateFrame("Frame", nil, dialog, "BackdropTemplate")
         holder:SetPoint("TOPLEFT", dialog, "TOPLEFT", 18, y)
         holder:SetSize(WIDTH - 36, height)

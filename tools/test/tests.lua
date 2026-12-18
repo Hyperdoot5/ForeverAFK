@@ -247,11 +247,95 @@ test("time format", function()
     eq(A:FormatTime(65), "01:05"); eq(A:FormatTime(3725), "1:02:05"); eq(A:FormatTime(0), "00:00")
 end)
 test("an AFK session survives /reload; a broken one is cleared", function()
-    local A = login(function() ForeverAFKDB = { session = { active = true, reasonId = "r1", title = "BRB",
+    local A = login(function() M.afk = true; ForeverAFKDB = { session = { active = true, reasonId = "r1", title = "BRB",
         back = "Back.", startedAt = M.clock - 30 } } end)
     eq(A.db.session.active, true); eq(A:Elapsed(), 30)
     A = login(function() ForeverAFKDB = { session = { active = true, startedAt = M.clock + 500 } } end)
     eq(A.db.session.active, false, "future start time")
+end)
+
+out("Staying in step with the real AFK flag (review fix 1)")
+local function savedSession() return { session = { active = true, reasonId = "r1", title = "BRB",
+    back = "Back.", startedAt = M.clock - 30, announced = true } } end
+test("after a relog (flag off) the old session is dropped, not toggled", function()
+    local A = login(function() M.afk = false; ForeverAFKDB = savedSession() end)
+    eq(A.db.session.active, false, "session cleared")
+    eq(M.afk, false, "still not AFK")
+    eq(#M.sent, 0, "nothing sent")
+end)
+test("coming back when the flag is already off doesn't turn AFK on", function()
+    local A = login(); M.group = "PARTY"
+    A:Activate(A.db.reasons[1].id)
+    M.afk = false   -- cleared some other way, event not seen yet
+    A:Return()
+    eq(M.afk, false, "not flagged AFK")
+    eq(#M.SentTo("AFK"), 1, "only the going-AFK message")
+    eq(A.db.session.active, false)
+end)
+test("going AFK while already auto-AFK ends up AFK with our message", function()
+    local A = login(); M.afk = true
+    A:Activate(A.db.reasons[1].id)
+    eq(M.afk, true)
+    eq(last(M.SentTo("AFK")), "Away for a moment, back soon.")
+end)
+test("a reason with no AFK message still marks you AFK", function()
+    local A = login()
+    local r = A:AddReason({ title = "Blank" })
+    A:Activate(r.id)
+    eq(M.afk, true)
+end)
+test("clearing AFK another way ends the session quietly", function()
+    local A = login(); M.group = "PARTY"
+    A:Activate(A.db.reasons[1].id)
+    M.Advance(5)   -- past the short grace window after going AFK
+    M.afk = false
+    M.Fire("PLAYER_FLAGS_CHANGED", "player")
+    eq(A.db.session.active, false)
+    eq(#M.SentTo("PARTY"), 1, "no back message")
+end)
+test("the brief 'not AFK' while switching from auto-AFK doesn't end the session", function()
+    local A = login(); M.afk = true
+    A:Activate(A.db.reasons[1].id)
+    M.afk = false; M.Fire("PLAYER_FLAGS_CHANGED", "player")   -- the clear, seen a moment later
+    eq(A.db.session.active, true, "kept during the switch")
+    M.afk = true
+    M.Advance(5)
+    M.afk = false; M.Fire("PLAYER_FLAGS_CHANGED", "player")
+    eq(A.db.session.active, false, "a later clear still ends it")
+end)
+test("the flag event while still AFK keeps the session", function()
+    local A = login()
+    A:Activate(A.db.reasons[1].id)
+    M.Fire("PLAYER_FLAGS_CHANGED", "player")
+    eq(A.db.session.active, true)
+end)
+
+out("Chat limits (review fix 2)")
+test("line breaks in messages become spaces", function()
+    local A = login(); M.group = "PARTY"
+    local r = A:AddReason({ title = "Multi", afk = "line one\nline two", group = "a\r\nb", back = "c\nd" })
+    eq(r.afk, "line one line two"); eq(r.group, "a b"); eq(r.back, "c d")
+    A:Activate(r.id); A:Return()
+    noErrors()
+end)
+test("tag plus a 255-character group message is cut to 255 bytes", function()
+    local A = login(); M.group = "PARTY"; A.db.tag = "[a long chat tag]"
+    local r = A:AddReason({ title = "Long", afk = "x", group = string.rep("g", 255), back = string.rep("b", 255) })
+    A:Activate(r.id)
+    local sent = M.SentTo("PARTY")[1]
+    eq(#sent, 255); contains(sent, "[a long chat tag] ggg")
+    A:Return()
+    local back = last(M.SentTo("PARTY"))
+    if #back > 255 then error("back message " .. #back .. " bytes") end
+    contains(back, "Back after 00:00!")
+end)
+test("long accented text is cut on a whole character", function()
+    local A = login()
+    local r = A:AddReason({ title = "Acc", afk = string.rep("\195\169", 200) })   -- 200 x "é" = 400 bytes
+    if #r.afk > 255 then error("afk is " .. #r.afk .. " bytes") end
+    eq(#r.afk % 2, 0, "no half character")
+    A:Activate(r.id)
+    noErrors()
 end)
 
 out("Slash commands")
