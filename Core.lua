@@ -167,7 +167,8 @@ function A:ConfirmReset()
 end
 
 local function SetupPopups()
-    StaticPopupDialogs = StaticPopupDialogs or {}
+    -- Only add our own entries: assigning the StaticPopupDialogs global itself (even to the same
+    -- table) taints it, and Blizzard's Esc handler then can't call protected functions (logout).
     StaticPopupDialogs.FOREVERAFK_RESET = {
         text = "Reset the Forever AFK list to the default reasons? Your own reasons will be lost.",
         button1 = YES, button2 = NO,

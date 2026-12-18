@@ -24,6 +24,10 @@ Files (load order in `ForeverAFK.toc`): `Data.lua` (saved list, defaults, pure t
 - 255-byte / one-line chat limit: `CleanField` turns newlines into spaces, `A.Utf8Cut` cuts on a whole
   UTF-8 character, `SendChat` clamps the final composed message.
 
+- Never assign a Blizzard global, not even `X = X or {}`: it taints it. `StaticPopupDialogs = ...`
+  made Esc -> Log Out fail with ADDON_ACTION_FORBIDDEN (SpellStopCasting). Only add fields to it.
+  The test harness records every global the addon assigns and fails on any that isn't ours.
+
 ## Licensing
 - ForgeAFK (Novyx Forge) has no license file: it is a behaviour reference only. Never copy its code or text.
 
