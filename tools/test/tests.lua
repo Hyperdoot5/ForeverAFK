@@ -591,5 +591,18 @@ test("a hidden minimap button stays hidden after /reload", function()
     eq(ForeverAFKMinimapButton:IsShown(), false)
 end)
 
+out("Taint")
+test("the addon assigns no Blizzard globals (a tainted StaticPopupDialogs broke the Esc menu)", function()
+    login()
+    M.Slash(""); M.Slash("edit"); M.Slash("brb"); M.Slash("back")
+    local own = { ForeverAFKDB = true, SLASH_FOREVERAFK1 = true, SLASH_FOREVERAFK2 = true }
+    local bad = {}
+    for k in pairs(M.globalWrites) do
+        if not own[k] then bad[#bad + 1] = tostring(k) end
+    end
+    table.sort(bad)
+    eq(table.concat(bad, ", "), "", "Blizzard globals assigned")
+end)
+
 out(string.format("\n%d passed, %d failed", results.pass, results.fail))
 return results.fail

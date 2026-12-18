@@ -235,6 +235,7 @@ function M.LoadAddon(dir)
     end
     toc:close()
     M.ns = {}
+    M.globalWrites = {}
     for _, file in ipairs(files) do
         local f = assert(io.open(dir .. "/" .. file:gsub("\\", "/"), "rb"))
         local src = f:read("*a")
@@ -242,6 +243,12 @@ function M.LoadAddon(dir)
         if src:sub(1, 3) == "\239\187\191" then error(file .. " starts with a UTF-8 BOM", 0) end
         local chunk, err = loadstring(src, "@" .. file)
         if not chunk then error("syntax error: " .. err, 0) end
+        -- Run the file with a proxy as its globals, so every global it assigns is recorded in
+        -- M.globalWrites (rewriting a Blizzard global, even to the same value, taints it in game).
+        setfenv(chunk, setmetatable({}, {
+            __index = _G,
+            __newindex = function(_, k, v) M.globalWrites[k] = true; rawset(_G, k, v) end,
+        }))
         chunk("ForeverAFK", M.ns)
     end
     return files
