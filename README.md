@@ -5,8 +5,8 @@ titles, descriptions, the auto-reply people get when they whisper you, the messa
 to your party or raid, and the "I'm back" message.
 
 ## Install
-Copy the `ForeverAFK` folder into `Interface/AddOns/`. If you also use Forge AFK, disable it:
-both take over the bare `/afk` command.
+Install it from CurseForge, or copy the `ForeverAFK` folder into `Interface/AddOns/`.
+If you also use Forge AFK, disable it: both take over the bare `/afk` command.
 
 ## Use
 - `/fvafk` (or `/foreverafk`, or a bare `/afk`) opens the panel. Click a reason to go AFK,
@@ -20,3 +20,6 @@ both take over the bare `/afk` command.
 `/fvafk help | back | silent | minimap | edit | reset | <reason title>`
 
 The list is shared by all your characters.
+
+## License
+GPL-3.0 (see `LICENSE`).
