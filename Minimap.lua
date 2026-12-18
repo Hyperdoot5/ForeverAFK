@@ -78,16 +78,16 @@ function A:CreateMinimapButton()
     button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
 
     self.minimapButton = button
+    -- Placed once here, then only by our own drag: minimap addons (e.g. EllesmereUI with the
+    -- button ungrouped) move it to their own spot, and re-placing it on every refresh (each
+    -- click) pulled it back out of that spot.
+    PlaceAt(button, self.db.minimapAngle)
     self:UpdateMinimap()
 end
 
+-- Show or hide only; never re-anchors the button.
 function A:UpdateMinimap()
     local button = self.minimapButton
     if not button then return end
-    if self.db.minimapHidden then
-        button:Hide()
-    else
-        button:Show()
-        PlaceAt(button, self.db.minimapAngle)
-    end
+    if self.db.minimapHidden then button:Hide() else button:Show() end
 end
