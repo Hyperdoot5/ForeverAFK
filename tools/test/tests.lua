@@ -326,7 +326,7 @@ end)
 test("the timer counts while AFK", function()
     local A = login(); A:Open()
     row(1):Click()
-    M.Advance(5)
+    M.Advance(5.5)   -- the panel redraws every 0.5 s
     eq(A.timerText:GetText(), "00:05")
 end)
 test("silent button toggles Silent Mode", function()
