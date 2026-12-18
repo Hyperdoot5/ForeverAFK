@@ -1,0 +1,12 @@
+package-as: ForeverAFK
+
+ignore:
+  - tools
+  - docs
+  - CLAUDE.md
+  - .gitignore
+  - .pkgmeta
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
