@@ -75,6 +75,10 @@ function Widget.GetScrollChild(self) return self._scrollChild end
 function Widget.SetVerticalScroll(self, v) self._vscroll = v end
 function Widget.GetVerticalScroll(self) return self._vscroll or 0 end
 function Widget.GetName(self) return self._name end
+-- Anchors: only the first point is kept, which is all the tests read.
+function Widget.ClearAllPoints(self) self._point = nil end
+function Widget.SetPoint(self, point, rel, relPoint, x, y) self._point = { point, rel, relPoint, x, y } end
+function Widget.GetPoint(self) if self._point then return unpack(self._point) end end
 function Widget.GetParent(self) return self._parent end
 function Widget.CreateFontString(self) return M.NewWidget("FontString", nil, self) end
 function Widget.CreateTexture(self) return M.NewWidget("Texture", nil, self) end
