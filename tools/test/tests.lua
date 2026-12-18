@@ -552,6 +552,27 @@ test("Settings: a blank heading falls back to the default; blank tag means no ta
     eq(A.db.heading, "FOREVER AFK"); eq(A.db.tag, "")
 end)
 
+test("message boxes are normal-sized and scroll", function()
+    local A = login(); A:OpenEditor(A.db.reasons[1].id)
+    for _, key in ipairs({ "afk", "group", "back" }) do
+        local scroll = box(key):GetParent()
+        eq(scroll._kind, "ScrollFrame", key .. " box parent")
+        eq(scroll._template, "UIPanelScrollFrameTemplate", key .. " scroll template")
+        if scroll:GetHeight() > 50 then error(key .. " box is " .. scroll:GetHeight() .. " px tall") end
+    end
+    eq(box("title"):GetParent()._kind ~= "ScrollFrame", true, "title stays one line")
+end)
+test("typing past the bottom of a message box scrolls to the cursor", function()
+    local A = login(); A:OpenEditor(nil)
+    local b = box("afk")
+    local scroll = b:GetParent()
+    local h = scroll:GetHeight()
+    b:GetScript("OnCursorChanged")(b, 0, -(h + 20), 2, 14)    -- cursor line below the view
+    eq(scroll:GetVerticalScroll(), h + 34 - h, "scrolled down to show the cursor")
+    b:GetScript("OnCursorChanged")(b, 0, 0, 2, 14)            -- back at the top
+    eq(scroll:GetVerticalScroll(), 0, "scrolled back up")
+end)
+
 out("Minimap button")
 test("left-click toggles the panel, right-click toggles Silent Mode", function()
     local A = login()

@@ -66,16 +66,40 @@ local function CreateDialog(name, heading, fields, onSave)
         label:SetText(field.label)
         y = y - 16
 
-        -- Tall enough for a full 255-character message (~5 lines of chat font).
-        local height = field.multi and 84 or 24
+        -- Message boxes are about three lines tall and scroll for longer text.
+        local height = field.multi and 50 or 24
         local holder = CreateFrame("Frame", nil, dialog, "BackdropTemplate")
         holder:SetPoint("TOPLEFT", dialog, "TOPLEFT", 18, y)
         holder:SetSize(WIDTH - 36, height)
         Backdrop(holder, 0.03, 0.03, 0.03, 1)
 
-        local box = CreateFrame("EditBox", name .. "_" .. field.key, holder)
-        box:SetPoint("TOPLEFT", holder, "TOPLEFT", 6, -5)
-        box:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", -6, 5)
+        local box
+        if field.multi then
+            -- The template's scroll bar sits just right of the frame, inside the holder.
+            local scroll = CreateFrame("ScrollFrame", nil, holder, "UIPanelScrollFrameTemplate")
+            scroll:SetPoint("TOPLEFT", holder, "TOPLEFT", 6, -5)
+            scroll:SetSize(WIDTH - 36 - 34, height - 10)
+            box = CreateFrame("EditBox", name .. "_" .. field.key, scroll)
+            box:SetWidth(WIDTH - 36 - 34)
+            box:SetHeight(height - 10)
+            scroll:SetScrollChild(box)
+            -- Keep the cursor's line in view while typing or moving with the arrows.
+            box:SetScript("OnCursorChanged", function(_, _, cursorY, _, lineHeight)
+                local top = -cursorY
+                local bottom = top + lineHeight
+                local offset = scroll:GetVerticalScroll()
+                local view = scroll:GetHeight()
+                if top < offset then
+                    scroll:SetVerticalScroll(top)
+                elseif bottom > offset + view then
+                    scroll:SetVerticalScroll(bottom - view)
+                end
+            end)
+        else
+            box = CreateFrame("EditBox", name .. "_" .. field.key, holder)
+            box:SetPoint("TOPLEFT", holder, "TOPLEFT", 6, -5)
+            box:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", -6, 5)
+        end
         box:SetFontObject(ChatFontNormal or "GameFontHighlight")
         box:SetAutoFocus(false)
         box:SetMaxLetters(field.max)

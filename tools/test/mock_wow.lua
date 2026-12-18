@@ -65,6 +65,15 @@ function Widget.IsVisible(self)
     end
     return true
 end
+function Widget.SetSize(self, w, h) self._width, self._height = w, h end
+function Widget.SetHeight(self, h) self._height = h end
+function Widget.SetWidth(self, w) self._width = w end
+function Widget.GetHeight(self) return self._height or 0 end
+function Widget.GetWidth(self) return self._width or 0 end
+function Widget.SetScrollChild(self, child) self._scrollChild = child; child._parent = self end
+function Widget.GetScrollChild(self) return self._scrollChild end
+function Widget.SetVerticalScroll(self, v) self._vscroll = v end
+function Widget.GetVerticalScroll(self) return self._vscroll or 0 end
 function Widget.GetName(self) return self._name end
 function Widget.GetParent(self) return self._parent end
 function Widget.CreateFontString(self) return M.NewWidget("FontString", nil, self) end

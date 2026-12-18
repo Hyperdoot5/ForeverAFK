@@ -36,8 +36,8 @@ adds a BOM, which breaks loading; the test loader rejects BOMs).
 Real testing is in-game: `/reload`, `/console scriptErrors 1`, `/fvafk`.
 
 ## Open items
-- Not yet tested in the real client. Check especially: 255-character messages fit the editor's
-  84 px boxes, row hover/scroll, the AFK flag after relog and while auto-AFK.
+- Not yet tested in the real client. Check especially: 255-character messages scroll properly in the
+  editor's 3-line message boxes, row hover/scroll, the AFK flag after relog and while auto-AFK.
 - Known minors (deferred): a saved list with a hole loses later entries; disabled I'm back still
   highlights on hover; reasons titled like a subcommand (Back, Edit, ...) can't be used with
   `/fvafk <title>`; bare `/away` may stay native; bare `/afk` while natively AFK opens the panel
