@@ -137,6 +137,10 @@ end
 ------------------------------------------------------------------------
 
 function M.Reset()
+    -- Named frames from the last world are globals: remove them.
+    for _, w in ipairs(M.frames or {}) do
+        if w._name and _G[w._name] == w then _G[w._name] = nil end
+    end
     M.frames, M.chat, M.sent = {}, {}, {}
     M.now = 1000
     M.clock = 1700000000
@@ -161,7 +165,7 @@ function M.Reset()
     GameTooltip = M.NewWidget("GameTooltip", "GameTooltip", UIParent)
     UISpecialFrames = {}
     GetTime = function() return M.now end
-    time = function() return math.floor(M.clock) end
+    time = function() return math.floor(M.clock + 1e-6) end   -- 0.1 steps drift below whole seconds
     GetCursorPosition = function() return 0, 0 end
     C_AddOns = {
         GetAddOnMetadata = function(_, field) if field == "Version" then return "test" end end,
