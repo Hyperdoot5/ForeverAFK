@@ -75,7 +75,13 @@ function Widget.Click(self, button)
     if f then f(self, button or "LeftButton") end
 end
 
-local WidgetMeta = { __index = function(_, k) return Widget[k] or noop end }
+-- Unknown Capitalized keys are widget methods (no-ops); lowercase keys are
+-- addon fields, which read as nil like on a real frame.
+local WidgetMeta = { __index = function(_, k)
+    if Widget[k] then return Widget[k] end
+    if type(k) == "string" and k:match("^%u") then return noop end
+    return nil
+end }
 
 function M.NewWidget(kind, name, parent, template)
     local w = setmetatable({ _kind = kind, _name = name, _parent = parent, _template = template,
