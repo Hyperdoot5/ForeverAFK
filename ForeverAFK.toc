@@ -4,6 +4,7 @@
 ## Version: 1.0.0
 ## SavedVariables: ForeverAFKDB
 ## IconTexture: Interface\Icons\INV_Misc_PocketWatch_01
+## X-Curse-Project-ID: 1884934
 
 Data.lua
 Core.lua
